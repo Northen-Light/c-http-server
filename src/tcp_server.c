@@ -75,7 +75,7 @@ static int tcp_server_receive(int client_fd) {
   ssize_t status;
   uint16_t offset = 0;
   
-  while ((n = recv(client_fd, buffer + offset, CHUCK_BUFFER_SIZE, 0)) > 0) {
+  while ((n = recv(client_fd, buffer + offset, CHUNK_BUFFER_SIZE, 0)) > 0) {
     #ifdef DEBUG
       printf("DEBUG: Received %zd bytes\n", n);
       printf("DEBUG: Buffer address = %p\n", (void *)(buffer + offset));
