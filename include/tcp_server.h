@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #define MAX_REQUEST_BUFFER_SIZE                     1024
-#define CHUCK_BUFFER_SIZE                             64
+#define CHUNK_BUFFER_SIZE                             64
 
 typedef int (*tcp_server_receive_callback_t)(int client_fd, char *buffer, size_t length);
 
