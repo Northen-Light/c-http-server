@@ -19,8 +19,8 @@ done
 wait
 
 # Calculate and append statistics
-awk -v total="$count" '/Time taken[[:space:]]*:/ {
-    sub(/.*Time taken[[:space:]]*:[[:space:]]*/, "")
+awk -v total="$count" '/Time taken/ {
+    sub(/Time taken : /, "")
     value = $1 + 0
 
     if (count == 0 || value < min)
