@@ -33,7 +33,7 @@ int main(int argc, char *argv[]) {
   }
   
   ssize_t n = send(client_fd, argv[1], strlen(argv[1]), 0);
-  if (status == -1) {
+  if (n == -1) {
     goto cleanup;
   }
 
@@ -49,8 +49,12 @@ int main(int argc, char *argv[]) {
     printf("\n");
   }
 
+   if (n == -1) {
+    goto cleanup;
+  }
+
   clock_gettime(CLOCK_MONOTONIC, &end);
-  double elapsed_ms = ((end.tv_sec - end.tv_sec) / 1000.0 + 
+  double elapsed_ms = ((end.tv_sec - start.tv_sec) * 1000.0 + 
                       (end.tv_nsec - start.tv_nsec) / 1000000.0);
   printf("Time taken : %0.6fms\n", elapsed_ms);
 
