@@ -33,6 +33,9 @@ int tcp_server_init(uint16_t port) {
   }
   
   buffer = (char *)malloc(MAX_REQUEST_BUFFER_SIZE);
+  if (buffer == NULL) {
+    goto exit_path;
+  }
 
   #ifdef DEBUG
     printf("\nDEBUG: Listening on port %d, waiting for connections...\n\n", port);
