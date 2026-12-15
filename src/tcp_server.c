@@ -1,0 +1,99 @@
+#include "tcp_server.h"  
+#include <stdio.h>
+#include <unistd.h>
+#include <stdlib.h>
+#include <sys/socket.h>
+#include <stdint.h>
+#include <netinet/in.h>
+
+static char *buffer = NULL;
+static tcp_server_receive_callback_t tcp_server_receive_callback = NULL;
+static int tcp_server_receive(int client_fd);
+
+int tcp_server_init(uint16_t port) {
+  int server_fd = socket(AF_INET, SOCK_STREAM, 0);  
+  if (server_fd == -1) {
+    goto exit_path;
+  }
+
+  struct sockaddr_in addr = {
+    .sin_family = AF_INET,
+    .sin_port = htons(port),
+    .sin_addr.s_addr = htonl(INADDR_ANY)
+  };
+
+  int status = bind(server_fd, (struct sockaddr*) &addr, sizeof(addr));
+  if (status == -1) {
+    goto exit_path;
+  }
+
+  status = listen(server_fd, SOMAXCONN);
+  if (status == -1) {
+    goto exit_path;
+  }
+  
+  buffer = (char *)malloc(MAX_REQUEST_BUFFER_SIZE);
+
+  #ifdef DEBUG
+    printf("\nDEBUG: Listening on port %d, waiting for connections...\n\n", port);
+  #endif
+
+  while (1) {
+    int client_fd = accept(server_fd, NULL, NULL);
+    if (client_fd == -1) {
+      goto exit_path;
+    }
+
+    status = tcp_server_receive(client_fd);
+    if (status == -1) {
+      goto exit_path;
+    }
+
+    status = close(client_fd);
+    if (status == -1) {
+      goto exit_path;
+    }
+  }
+
+  exit_path:
+    close(server_fd);
+    free(buffer);
+  
+  return status;
+}
+
+void tcp_server_set_receive_callback(tcp_server_receive_callback_t cb) {
+  tcp_server_receive_callback = cb;
+}
+
+int tcp_server_send(int client_fd, const char *buffer, size_t length) {
+  return send(client_fd, buffer, length, 0) == -1 ? -1 : 0;
+}
+
+static int tcp_server_receive(int client_fd) {
+  ssize_t n;
+  ssize_t status;
+  uint16_t offset = 0;
+  
+  while ((n = recv(client_fd, buffer + offset, CHUCK_BUFFER_SIZE, 0)) > 0) {
+    #ifdef DEBUG
+      printf("DEBUG: Received %zd bytes\n", n);
+      printf("DEBUG: Buffer address = %p\n", (void *)(buffer + offset));
+    #endif
+
+    offset += n;
+  }
+
+  status = n;
+  
+  if (status == -1) {
+    return -1;
+  }
+  
+  if (tcp_server_receive_callback) {
+    status = tcp_server_receive_callback(client_fd, buffer, offset);
+  }
+
+  return status;
+}
+
