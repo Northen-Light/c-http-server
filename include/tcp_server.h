@@ -4,8 +4,9 @@
 #include <unistd.h>
 #include <stdint.h>
 
-#define MAX_REQUEST_BUFFER_SIZE                     1024
-#define CHUNK_BUFFER_SIZE                             64
+#define KB                                          1024
+#define MAX_REQUEST_BUFFER_SIZE                     4 * KB
+#define CHUNK_BUFFER_SIZE                           1 * KB
 
 typedef int (*tcp_server_receive_callback_t)(int client_fd, char *buffer, size_t length);
 

@@ -70,13 +70,19 @@ void tcp_server_set_receive_callback(tcp_server_receive_callback_t cb) {
 }
 
 int tcp_server_send(int client_fd, const char *buffer, size_t length) {
-  return send(client_fd, buffer, length, 0) == -1 ? -1 : 0;
+  ssize_t bytes = send(client_fd, buffer, length, 0);
+  
+  #ifdef DEBUG
+    printf("Send %zd bytes\n", bytes);
+  #endif
+
+  return bytes == -1 ? -1 : 0;
 }
 
 static int tcp_server_receive(int client_fd) {
   ssize_t n;
   ssize_t status;
-  uint16_t offset = 0;
+  size_t offset = 0;
   
   while ((n = recv(client_fd, buffer + offset, CHUNK_BUFFER_SIZE, 0)) > 0) {
     #ifdef DEBUG
@@ -85,7 +91,18 @@ static int tcp_server_receive(int client_fd) {
     #endif
 
     offset += n;
+
+    for (int i = 0; i + 3 < offset; i++) {
+      if (buffer[i]     == '\r' &&
+          buffer[i + 1] == '\n' &&
+          buffer[i + 2] == '\r' && 
+          buffer[i + 3] == '\n') {
+        goto jump;
+      } 
+    }
   }
+
+  jump:
 
   status = n;
   
