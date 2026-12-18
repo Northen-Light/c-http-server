@@ -44,6 +44,11 @@ int tcp_server_init(uint16_t port) {
 
   while (1) {
     int client_fd = accept(server_fd, NULL, NULL);
+     #ifdef DEBUG
+      time_t now = time(NULL);
+      printf("DEBUG: Accepted with client-id %d bytes at %s\n", client_fd, ctime(&now));
+    #endif
+
     if (client_fd == -1) {
       goto exit_path;
     }

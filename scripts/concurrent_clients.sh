@@ -3,15 +3,30 @@
 rm -rf timings/sequential
 mkdir -p timings/sequential
 
-message="There are many variations of passages of Lorem Ipsum available, but the majority have suffered alteration in some form, by injected humour, or randomised words which don't look even slightly believable. If you are going to use a passage of Lorem Ipsum, you need to be sure there isn't anything embarrassing hidden in the middle of text. All the Lorem Ipsum generators on the Internet tend to repeat predefined chunks as necessary, making this the first true generator on the Internet. It uses a dictionary of over 200 Latin words, combined with a handful of model sentence structures, to generate Lorem Ipsum which looks reasonable. The generated Lorem Ipsum is therefore always free from repetition, injected humour, or non-characteristic words etc.There are many variations of passages of Lorem Ipsum available, but the majority have suffered alteration in some form, by injected humour, or randomised words which don't look even slightly believable. If you are going to use a passage of Lorem Ipsum, you need to be sure there isn't anything embarrassing hidden in the middle of text."
+request=$'GET /game HTTP/1.1\r\n'\
+$'Host: localhost:8080\r\n'\
+$'Connection: keep-alive\r\n'\
+$'sec-ch-ua: "Google Chrome";v="159", "Not/A)Brand";v="8", "Chromium";v="159"\r\n'\
+$'sec-ch-ua-mobile: ?0\r\n'\
+$'sec-ch-ua-platform: "macOS"\r\n'\
+$'Upgrade-Insecure-Requests: 1\r\n'\
+$'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36\r\n'\
+$'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7\r\n'\
+$'Sec-Fetch-Site: none\r\n'\
+$'Sec-Fetch-Mode: navigate\r\n'\
+$'Sec-Fetch-User: ?1\r\n'\
+$'Sec-Fetch-Dest: document\r\n'\
+$'Accept-Encoding: gzip, deflate, br, zstd\r\n'\
+$'Accept-Language: en-IN,en-US;q=0.9,en-GB;q=0.8,en;q=0.7\r\n'\
+$'\r\n'
 
-count=10000
+count=100
 output="timings/sequential/results.txt"
 
 # Launch concurrent clients
 for ((i=1; i<=count; i++)); do
     (
-        result=$(./build/sender "Hello from client $i! $message" 2>&1)
+        result=$(./build/sender "$request" 2>&1)
         printf "Client ID: %d\n%s\n\n" "$i" "$result"
     ) >> "$output" &
 done

@@ -52,6 +52,7 @@ static const char *root_path_handler (request_t *request) {
     printf("Host : %s\n", (char*)string_key_map_find(request -> headers_map, "Host"));
     printf("Connection : %s\n", (char*)string_key_map_find(request -> headers_map, "Connection"));
     printf("sec-ch-ua-platform : %s\n", (char*)string_key_map_find(request -> headers_map, "sec-ch-ua-platform"));
+    printf("User-Agent : %s\n", (char*)string_key_map_find(request -> headers_map, "User-Agent"));
     printf("\n\n");
   #endif
 
@@ -98,6 +99,7 @@ static const char *game_path_handler (request_t *request) {
     printf("Host : %s\n", (char*)string_key_map_find(request -> headers_map, "Host"));
     printf("Connection : %s\n", (char*)string_key_map_find(request -> headers_map, "Connection"));
     printf("sec-ch-ua-platform : %s\n", (char*)string_key_map_find(request -> headers_map, "sec-ch-ua-platform"));
+    printf("User-Agent : %s\n", (char*)string_key_map_find(request -> headers_map, "User-Agent"));
     printf("\n\n");
   #endif
 
@@ -144,6 +146,8 @@ static const char *error_handler (request_t *request) {
     printf("Host : %s\n", (char*)string_key_map_find(request -> headers_map, "Host"));
     printf("Connection : %s\n", (char*)string_key_map_find(request -> headers_map, "Connection"));
     printf("sec-ch-ua-platform : %s\n", (char*)string_key_map_find(request -> headers_map, "sec-ch-ua-platform"));
+    printf("User-Agent : %s\n", (char*)string_key_map_find(request -> headers_map, "User-Agent"));
+
     printf("\n\n");
   #endif
 
