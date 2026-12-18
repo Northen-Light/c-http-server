@@ -5,10 +5,11 @@
 #include <sys/socket.h>
 #include <stdint.h>
 #include <netinet/in.h>
+#include <time.h>
 
 static char *buffer = NULL;
 static tcp_server_receive_callback_t tcp_server_receive_callback = NULL;
-static int tcp_server_receive(int client_fd);
+static ssize_t tcp_server_receive(int client_fd);
 
 int tcp_server_init(uint16_t port) {
   int server_fd = socket(AF_INET, SOCK_STREAM, 0);  
@@ -69,27 +70,27 @@ void tcp_server_set_receive_callback(tcp_server_receive_callback_t cb) {
   tcp_server_receive_callback = cb;
 }
 
-int tcp_server_send(int client_fd, const char *buffer, size_t length) {
+ssize_t tcp_server_send(int client_fd, const char *buffer, size_t length) {
   ssize_t bytes = send(client_fd, buffer, length, 0);
   
   #ifdef DEBUG
     printf("Send %zd bytes\n", bytes);
   #endif
 
-  return bytes == -1 ? -1 : 0;
+  return bytes;
 }
 
-static int tcp_server_receive(int client_fd) {
+static ssize_t tcp_server_receive(int client_fd) {
   ssize_t n;
   ssize_t status;
   size_t offset = 0;
   
   while ((n = recv(client_fd, buffer + offset, CHUNK_BUFFER_SIZE, 0)) > 0) {
     #ifdef DEBUG
-      printf("DEBUG: Received %zd bytes\n", n);
+      time_t now = time(NULL);
+      printf("DEBUG: Received %zd bytes at %s\n", n, ctime(&now));
       printf("DEBUG: Buffer address = %p\n", (void *)(buffer + offset));
     #endif
-
     offset += n;
 
     for (int i = 0; i + 3 < offset; i++) {
@@ -97,12 +98,11 @@ static int tcp_server_receive(int client_fd) {
           buffer[i + 1] == '\n' &&
           buffer[i + 2] == '\r' && 
           buffer[i + 3] == '\n') {
-        goto jump;
+        goto exit_while;
       } 
     }
   }
-
-  jump:
+  exit_while:
 
   status = n;
   

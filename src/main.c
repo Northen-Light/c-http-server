@@ -1,114 +1,151 @@
-#include "tcp_server.h"
+#include "http_server.h"
 #include <errno.h>
 #include <stdio.h>
-#include <string.h>
+#include <fcntl.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/stat.h>
 
-static int on_receive_callback(int client_fd, char *buffer, size_t length);
+static const char *root_path_handler (request_t *request);
+static const char *game_path_handler (request_t *request);
+static const char *error_handler (request_t *request);
+
+static const char *internal_server_error_reponse = "HTTP/1.1 500 Internal Server Error\r\n"
+    "Content-Type: text/plain; charset=UTF-8\r\n"
+    "Content-Length: 21\r\n"
+    "Connection: close\r\n"
+    "\r\n"
+    "Internal Server Error";
+
+static const char *resource_not_found_response = "HTTP/1.1 404 Not Found\r\n"
+    "Content-Type: text/plain; charset=UTF-8\r\n"
+    "Content-Length: 9\r\n"
+    "Connection: close\r\n"
+    "\r\n"
+    "Not Found";
+
+static const uint8_t success_header_response_length = 128;
 
 int main(void) {
-  tcp_server_set_receive_callback(on_receive_callback);
-  int status = tcp_server_init(8080);
-  
-  if (status == -1) {
-    printf("error = %d\n", errno);
-  }
+  http_server_get("/", root_path_handler);
+  http_server_get("/game", game_path_handler);
+  http_server_get("/not-found", error_handler);
 
+  int status = http_server_init(8080);
+
+  if (status == -1) {
+    printf("%d\n", errno);
+    int status = http_server_init(8081);
+
+    if (status == -1) {
+      printf("%d\n", errno);
+    }
+  }
   return 0;
 }
 
-static int on_receive_callback(int client_fd, char *buffer, size_t length) {
-  printf("\nServer received %zd bytes\n\n", length);
-  printf("Received = ");
-  fwrite(buffer, 1, length, stdout);
-  printf("\n\n");
-  
-  /**
-   *    Process request bytes here
-   *    http parser should parse the bytes 
-   *    according to the spec.
-   */
+static const char *root_path_handler (request_t *request) {
+  #ifdef DEBUG
+    printf("method : %d\n", request -> method);
+    printf("pathname : %s\n", request -> pathname);
+    printf("protocol : %s\n", request -> protocol);
+    printf("Host : %s\n", (char*)string_key_map_find(request -> headers_map, "Host"));
+    printf("Connection : %s\n", (char*)string_key_map_find(request -> headers_map, "Connection"));
+    printf("sec-ch-ua-platform : %s\n", (char*)string_key_map_find(request -> headers_map, "sec-ch-ua-platform"));
+    printf("\n\n");
+  #endif
 
-  const char *response =
-    "HTTP/1.1 200 OK\r\n"
-    "Content-Type: text/html; charset=UTF-8\r\n"
-    "Content-Length: 2203\r\n"
-    "Connection: keep-alive\r\n"
-    "\r\n"
-    "<!DOCTYPE html>\n"
-    "<html lang=\"en\">\n"
-    "<head>\n"
-    "    <meta charset=\"UTF-8\">\n"
-    "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n"
-    "    <title>My HTTP Server</title>\n"
-    "    <style>\n"
-    "        * { box-sizing: border-box; }\n"
-    "        body {\n"
-    "            margin: 0;\n"
-    "            min-height: 100vh;\n"
-    "            display: flex;\n"
-    "            flex-direction: column;\n"
-    "            justify-content: center;\n"
-    "            align-items: center;\n"
-    "            background: #0f172a;\n"
-    "            color: #f8fafc;\n"
-    "            font-family: system-ui, sans-serif;\n"
-    "            padding: 20px;\n"
-    "        }\n"
-    "        .card {\n"
-    "            background: #1e293b;\n"
-    "            padding: 48px;\n"
-    "            border-radius: 20px;\n"
-    "            text-align: center;\n"
-    "            max-width: 600px;\n"
-    "            width: 100%;\n"
-    "            border: 1px solid #334155;\n"
-    "            box-shadow: 0 20px 50px rgba(0,0,0,0.3);\n"
-    "        }\n"
-    "        h1 { font-size: 42px; margin: 0 0 16px; }\n"
-    "        p { color: #94a3b8; line-height: 1.6; }\n"
-    "        .status {\n"
-    "            display: inline-block;\n"
-    "            background: #064e3b;\n"
-    "            color: #86efac;\n"
-    "            padding: 10px 20px;\n"
-    "            border-radius: 50px;\n"
-    "            margin: 16px 0;\n"
-    "        }\n"
-    "        .details {\n"
-    "            display: flex;\n"
-    "            justify-content: space-around;\n"
-    "            gap: 20px;\n"
-    "            border-top: 1px solid #334155;\n"
-    "            padding-top: 24px;\n"
-    "            margin-top: 24px;\n"
-    "        }\n"
-    "        .details strong {\n"
-    "            display: block;\n"
-    "            color: #38bdf8;\n"
-    "            font-size: 22px;\n"
-    "        }\n"
-    "        .details span { color: #94a3b8; font-size: 13px; }\n"
-    "        footer { color: #64748b; margin-top: 24px; }\n"
-    "    </style>\n"
-    "</head>\n"
-    "<body>\n"
-    "    <main class=\"card\">\n"
-    "        <h1>Hello, World!</h1>\n"
-    "        <p>Served by a custom HTTP server built from scratch in C.</p>\n"
-    "        <div class=\"status\">&#9679; 200 OK &mdash; Server is running</div>\n"
-    "        <div class=\"details\">\n"
-    "            <div><strong>HTTP/1.1</strong><span>Protocol</span></div>\n"
-    "            <div><strong>C</strong><span>Language</span></div>\n"
-    "            <div><strong>TCP</strong><span>Transport</span></div>\n"
-    "        </div>\n"
-    "    </main>\n"
-    "    <footer>Built from scratch. No frameworks.</footer>\n"
-    "</body>\n"
-    "</html>\n";
-  
+  int fd = open("./static/index.html", O_RDONLY);
+  if (fd == -1) {
+    return internal_server_error_reponse;
+  }
 
-  int status = tcp_server_send(client_fd, response, strlen(response));
-  printf("Server sent %lu bytes\n", strlen(response));
-  printf("==========================================================================\n");
-  return status;
+  struct stat st;
+  int status = fstat(fd, &st);
+
+  if (status == -1) {
+    close(fd);
+    return internal_server_error_reponse;
+  }
+
+  uint64_t len = success_header_response_length + st.st_size;
+  char *response = malloc(len);
+
+  int header_len = snprintf(response, len, 
+        "HTTP/1.1 200 OK\r\n"
+        "Content-Type: text/html; charset=UTF-8\r\n"
+        "Content-Length: %lld\r\n"
+        "Connection: close\r\n"
+        "\r\n", st.st_size);
+  
+  uint64_t b_offset = header_len;
+  uint64_t bytes_read = 0;
+
+  while ((bytes_read = read(fd, response + b_offset, len - b_offset)) > 0) {
+    b_offset += bytes_read;
+  }
+
+  close(fd);
+
+  return response;
+}
+
+static const char *game_path_handler (request_t *request) {
+  #ifdef DEBUG
+    printf("method : %d\n", request -> method);
+    printf("pathname : %s\n", request -> pathname);
+    printf("protocol : %s\n", request -> protocol);
+    printf("Host : %s\n", (char*)string_key_map_find(request -> headers_map, "Host"));
+    printf("Connection : %s\n", (char*)string_key_map_find(request -> headers_map, "Connection"));
+    printf("sec-ch-ua-platform : %s\n", (char*)string_key_map_find(request -> headers_map, "sec-ch-ua-platform"));
+    printf("\n\n");
+  #endif
+
+  int fd = open("./static/game.html", O_RDONLY);
+  if (fd == -1) {
+    return internal_server_error_reponse;
+  }
+
+  struct stat st;
+  int status = fstat(fd, &st);
+
+  if (status == -1) {
+    close(fd);
+    return internal_server_error_reponse;
+  }
+
+  uint64_t len = success_header_response_length + st.st_size;
+  char *response = malloc(len);
+
+  int header_len = snprintf(response, len, 
+        "HTTP/1.1 200 OK\r\n"
+        "Content-Type: text/html; charset=UTF-8\r\n"
+        "Content-Length: %lld\r\n"
+        "Connection: close\r\n"
+        "\r\n", st.st_size);
+  
+  uint64_t b_offset = header_len;
+  uint64_t bytes_read = 0;
+
+  while ((bytes_read = read(fd, response + b_offset, len - b_offset)) > 0) {
+    b_offset += bytes_read;
+  }
+
+  close(fd);
+
+  return response;
+}
+
+static const char *error_handler (request_t *request) {
+  #ifdef DEBUG
+    printf("method : %d\n", request -> method);
+    printf("pathname : %s\n", request -> pathname);
+    printf("protocol : %s\n", request -> protocol);
+    printf("Host : %s\n", (char*)string_key_map_find(request -> headers_map, "Host"));
+    printf("Connection : %s\n", (char*)string_key_map_find(request -> headers_map, "Connection"));
+    printf("sec-ch-ua-platform : %s\n", (char*)string_key_map_find(request -> headers_map, "sec-ch-ua-platform"));
+    printf("\n\n");
+  #endif
+
+  return resource_not_found_response;
 }

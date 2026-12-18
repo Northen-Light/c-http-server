@@ -6,12 +6,12 @@
 
 #define KB                                          1024
 #define MAX_REQUEST_BUFFER_SIZE                     4 * KB
-#define CHUNK_BUFFER_SIZE                           1 * KB
+#define CHUNK_BUFFER_SIZE                           4 * KB
 
-typedef int (*tcp_server_receive_callback_t)(int client_fd, char *buffer, size_t length);
+typedef ssize_t (*tcp_server_receive_callback_t)(int client_fd, char *buffer, size_t length);
 
 int tcp_server_init(uint16_t port);
 void tcp_server_set_receive_callback(tcp_server_receive_callback_t cb);
-int tcp_server_send(int client_fd, const char *buffer, size_t length);
+ssize_t tcp_server_send(int client_fd, const char *buffer, size_t length);
 
 #endif

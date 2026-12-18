@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP Status Challenge</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    padding: 24px; background: #101621; color: #e8edf5;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  main {
+    width: 100%; max-width: 620px; background: #182332;
+    border: 1px solid #344459; border-radius: 16px; padding: 28px;
+  }
+  .label { color: #a2b5cb; font-size: 13px; }
+  h1 { font-size: clamp(22px, 5vw, 32px); margin: 8px 0 12px; }
+  p { line-height: 1.6; }
+  .stats { display: flex; justify-content: space-between; gap: 12px; margin: 24px 0 12px; }
+  progress { width: 100%; accent-color: #60d9ae; height: 10px; }
+  .request { background: #0d1520; padding: 18px; border-radius: 9px; margin: 22px 0; }
+  #scenario { margin-bottom: 0; min-height: 52px; }
+  #options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button {
+    font: inherit; color: inherit; background: #233348; border: 1px solid #425775;
+    border-radius: 8px; text-align: left; padding: 14px; cursor: pointer;
+  }
+  button:hover:not(:disabled), button:focus-visible { border-color: #60d9ae; }
+  button:disabled { cursor: default; }
+  button.correct { border-color: #60d9ae; background: #16473e; }
+  button.wrong { border-color: #ff8c85; background: #542d35; }
+  #feedback { min-height: 52px; color: #b8c9dc; }
+  #next { width: 100%; background: #60d9ae; color: #10271f; text-align: center; font-weight: bold; }
+  #next:disabled { opacity: .4; }
+  @media (max-width: 430px) { main { padding: 20px; } #options { grid-template-columns: 1fr; } }
+</style>
+<link rel="icon" href="data:,">
+</head>
+<body>
+<main>
+  <div class="label">C HTTP SERVER / SIMULATION</div>
+  <h1>HTTP Status Challenge</h1>
+  <p>You're the server. Choose the correct status code for each incoming request.</p>
+  <div class="stats">
+    <span id="round"></span>
+    <span id="score">Score: 0</span>
+  </div>
+  <progress id="progress" value="0" max="8" aria-label="Game progress"></progress>
+  <div class="request">
+    <div class="label">INCOMING REQUEST</div>
+    <p id="scenario"></p>
+  </div>
+  <div id="options"></div>
+  <p id="feedback" aria-live="polite"></p>
+  <button id="next" disabled>Next request</button>
+</main>
+<script>
+const questions = [
+  { scenario: 'GET /index.html — the file exists and was read successfully.', answer: 200,
+    explanation: 'The request succeeded.', choices: [200, 400, 404, 500] },
+  { scenario: 'GET /missing.html — the requested resource does not exist.', answer: 404,
+    explanation: 'The requested resource was not found.', choices: [200, 403, 404, 500] },
+  { scenario: 'The HTTP request line is malformed.', answer: 400,
+    explanation: 'The server cannot process the malformed request.', choices: [400, 404, 405, 500] },
+  { scenario: 'A valid GET request arrives, but an unexpected memory allocation failure prevents processing.', answer: 500,
+    explanation: 'An unexpected server failure prevented fulfillment.', choices: [200, 400, 404, 500] },
+  { scenario: 'GET /private — the server understands the request but refuses access.', answer: 403,
+    explanation: 'The server refuses to fulfill the request.', choices: [200, 400, 403, 404] },
+  { scenario: 'POST /index.html — POST is not allowed for this resource.', answer: 405,
+    explanation: 'The method is not allowed for this resource. Include an Allow header.', choices: [400, 403, 405, 500] },
+  { scenario: 'POST /upload — the request body exceeds the configured size limit.', answer: 413,
+    explanation: 'The request content is too large.', choices: [400, 404, 413, 500] },
+  { scenario: 'GET /old — the resource has permanently moved to a new URL.', answer: 301,
+    explanation: 'The resource has permanently moved. Normally include a Location header.', choices: [200, 301, 400, 404] }
+];
+const names = {
+  200: 'OK', 301: 'Moved Permanently', 400: 'Bad Request',
+  403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed',
+  413: 'Content Too Large', 500: 'Internal Server Error'
+};
+const $ = id => document.getElementById(id);
+let queue, index, score, answered, finished;
+
+function shuffle(items) {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function start() {
+  queue = shuffle(questions);
+  index = 0;
+  score = 0;
+  finished = false;
+  $('score').textContent = 'Score: 0';
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = queue[index];
+  $('round').textContent = 'Request ' + (index + 1) + '/' + queue.length;
+  $('progress').value = index;
+  $('scenario').textContent = q.scenario;
+  $('feedback').textContent = 'Select a response.';
+  $('options').replaceChildren();
+  $('next').textContent = 'Next request';
+  $('next').disabled = true;
+  for (const code of shuffle(q.choices)) {
+    const button = document.createElement('button');
+    button.textContent = code + ' ' + names[code];
+    button.dataset.code = code;
+    button.addEventListener('click', () => choose(code));
+    $('options').append(button);
+  }
+}
+
+function choose(code) {
+  if (answered || finished) return;
+  answered = true;
+  const q = queue[index];
+  if (code === q.answer) score++;
+  $('score').textContent = 'Score: ' + score;
+  $('progress').value = index + 1;
+  for (const button of $('options').children) {
+    const value = Number(button.dataset.code);
+    button.disabled = true;
+    if (value === q.answer) button.classList.add('correct');
+    else if (value === code) button.classList.add('wrong');
+  }
+  $('feedback').textContent =
+    (code === q.answer ? 'Correct! ' : 'Correct response: ' + q.answer + ' ' + names[q.answer] + '. ') +
+    q.explanation;
+  $('next').disabled = false;
+  $('next').textContent = index === queue.length - 1 ? 'See results' : 'Next request';
+}
+
+$('next').addEventListener('click', () => {
+  if (finished) return start();
+  if (!answered) return;
+  index++;
+  if (index < queue.length) return showQuestion();
+  finished = true;
+  $('round').textContent = 'Complete';
+  $('scenario').textContent = 'You handled ' + score + ' of ' + queue.length + ' requests correctly.';
+  $('options').replaceChildren();
+  $('feedback').textContent = score === queue.length ? 'Perfect server run!' : 'Play again to improve your score.';
+  $('next').textContent = 'Play again';
+});
+
+start();
+</script>
+</body>
+</html>
