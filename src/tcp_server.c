@@ -46,7 +46,7 @@ int tcp_server_init(uint16_t port) {
     int client_fd = accept(server_fd, NULL, NULL);
      #ifdef DEBUG
       time_t now = time(NULL);
-      printf("DEBUG: Accepted with client-id %d bytes at %s\n", client_fd, ctime(&now));
+      printf("DEBUG: Accepted with client-id %d at %s\n", client_fd, ctime(&now));
     #endif
 
     if (client_fd == -1) {
@@ -89,6 +89,10 @@ static ssize_t tcp_server_receive(int client_fd) {
   ssize_t n;
   ssize_t status;
   size_t offset = 0;
+
+  #ifdef DEBUG
+    printf("DEBUG: server waiting for recv() from client %d ...\n", client_fd);
+  #endif
   
   while ((n = recv(client_fd, buffer + offset, CHUNK_BUFFER_SIZE, 0)) > 0) {
     #ifdef DEBUG
