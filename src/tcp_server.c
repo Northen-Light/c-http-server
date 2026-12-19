@@ -85,7 +85,7 @@ static ssize_t tcp_server_receive(int client_fd) {
   size_t offset = 0;
 
   #ifdef DEBUG
-    printf("DEBUG: server waiting for recv() from client %d ...\n", client_fd);
+    printf("DEBUG: Server waiting for recv() from client %d ...\n\n", client_fd);
   #endif
   
   while ((n = recv(client_fd, buffer + offset, CHUNK_BUFFER_SIZE, 0)) > 0) {
