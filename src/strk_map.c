@@ -1,7 +1,8 @@
-#include "strk_map.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+
+#include "strk_map.h"
 
 strk_map_node_t *strk_map_create() {
   trie_node_t *root = malloc(sizeof(trie_node_t));
