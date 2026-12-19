@@ -56,7 +56,7 @@ static const char *root_path_handler (request_t *request) {
     printf("\n\n");
   #endif
 
-  int fd = open("./static/index.html", O_RDONLY);
+  int fd = open("./app/static/index.html", O_RDONLY);
   if (fd == -1) {
     return internal_server_error_reponse;
   }
@@ -103,7 +103,7 @@ static const char *game_path_handler (request_t *request) {
     printf("\n\n");
   #endif
 
-  int fd = open("./static/game.html", O_RDONLY);
+  int fd = open("./app/static/game.html", O_RDONLY);
   if (fd == -1) {
     return internal_server_error_reponse;
   }
