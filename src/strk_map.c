@@ -1,9 +1,9 @@
-#include "string_key_map.h"
+#include "strk_map.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 
-string_key_map_node_t *string_key_map_create() {
+strk_map_node_t *strk_map_create() {
   trie_node_t *root = malloc(sizeof(trie_node_t));
 
   for (int i = 0; i < MAX_CHARS; i++) {
@@ -14,13 +14,13 @@ string_key_map_node_t *string_key_map_create() {
   root -> prefix = 0;
   root -> value_ptr = NULL;
 
-  string_key_map_node_t *mp = malloc(sizeof(string_key_map_node_t));
+  strk_map_node_t *mp = malloc(sizeof(strk_map_node_t));
   mp -> root = root;
 
   return mp;
 }
 
-int string_key_map_insert(string_key_map_node_t *mp, const char *key, void *value_ptr) {
+int strk_map_insert(strk_map_node_t *mp, const char *key, void *value_ptr) {
   if (mp -> root == NULL) {
     return -1;
   }
@@ -42,7 +42,7 @@ int string_key_map_insert(string_key_map_node_t *mp, const char *key, void *valu
   return 0;
 }
 
-void *string_key_map_find(string_key_map_node_t *mp, const char *key) {
+void *strk_map_find(strk_map_node_t *mp, const char *key) {
   if (mp -> root == NULL) {
     return NULL;
   }
@@ -64,7 +64,7 @@ void *string_key_map_find(string_key_map_node_t *mp, const char *key) {
   return NULL;
 }
 
-int string_key_map_delete(string_key_map_node_t *root, const char *key) {
+int strk_map_delete(strk_map_node_t *root, const char *key) {
   trie_node_t *node = root -> root;
   trie_node_t *temp = NULL;
   

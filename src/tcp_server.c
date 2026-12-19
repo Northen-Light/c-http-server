@@ -7,7 +7,7 @@
 #include <netinet/in.h>
 #include <time.h>
 
-static char *buffer = NULL;
+static char buffer[MAX_REQUEST_BUFFER_SIZE];
 static tcp_server_receive_callback_t tcp_server_receive_callback = NULL;
 static ssize_t tcp_server_receive(int client_fd);
 
@@ -33,7 +33,6 @@ int tcp_server_init(uint16_t port) {
     goto exit_path;
   }
   
-  buffer = (char *)malloc(MAX_REQUEST_BUFFER_SIZE);
   if (buffer == NULL) {
     goto exit_path;
   }
@@ -46,7 +45,7 @@ int tcp_server_init(uint16_t port) {
     int client_fd = accept(server_fd, NULL, NULL);
      #ifdef DEBUG
       time_t now = time(NULL);
-      printf("DEBUG: Accepted with client-id %d at %s\n", client_fd, ctime(&now));
+      printf("DEBUG: Accepted with client %d at %s\n", client_fd, ctime(&now));
     #endif
 
     if (client_fd == -1) {
@@ -66,7 +65,6 @@ int tcp_server_init(uint16_t port) {
 
   exit_path:
     close(server_fd);
-    free(buffer);
   
   return status;
 }

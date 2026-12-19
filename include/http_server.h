@@ -2,7 +2,7 @@
 #define HTTP_SERVER_H
 
 #include <stdint.h>
-#include "string_key_map.h"
+#include "strk_map.h"
 
 enum METHOD {
   GET,
@@ -12,7 +12,7 @@ enum METHOD {
 typedef struct {
   char *pathname;
   char *protocol;
-  string_key_map_node_t *headers_map;
+  strk_map_node_t *headers_map;
   char *body;
   enum METHOD method;
 } request_t;

@@ -1,12 +1,12 @@
 #include "http_server.h"
 #include "tcp_server.h"
-#include "string_key_map.h"
+#include "strk_map.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static string_key_map_node_t *path_to_handler_map = NULL;
+static strk_map_node_t *path_to_handler_map = NULL;
 
 static ssize_t on_receive_callback(int client_fd, char *buffer, size_t length);
 
@@ -16,8 +16,8 @@ int http_server_init(uint16_t port) {
 }
 
 void http_server_get(const char *path, http_server_get_callback_t cb) {
-  if (path_to_handler_map == NULL) path_to_handler_map = string_key_map_create();
-  string_key_map_insert(path_to_handler_map, path, cb);
+  if (path_to_handler_map == NULL) path_to_handler_map = strk_map_create();
+  strk_map_insert(path_to_handler_map, path, cb);
 }
 
 static ssize_t on_receive_callback(int client_fd, char *buffer, size_t length) {
@@ -90,7 +90,7 @@ static ssize_t on_receive_callback(int client_fd, char *buffer, size_t length) {
    * 2. Parse request headers
    */
 
-  string_key_map_node_t *headers_map = string_key_map_create();
+  strk_map_node_t *headers_map = strk_map_create();
   request -> headers_map = headers_map;
 
   while (1) {
@@ -122,7 +122,7 @@ static ssize_t on_receive_callback(int client_fd, char *buffer, size_t length) {
     strncpy(value, buffer + b_offset_prev, len);
     value[len] = '\0';
 
-    string_key_map_insert(headers_map, key, value); 
+    strk_map_insert(headers_map, key, value); 
 
     if ((buffer[b_offset] == '\r' && buffer[b_offset + 1] == '\n' && 
         buffer[b_offset + 2] == '\r' && buffer[b_offset + 3] == '\n')) {
@@ -140,11 +140,11 @@ static ssize_t on_receive_callback(int client_fd, char *buffer, size_t length) {
    */
   bool free_mem = true;
 
-  http_server_get_callback_t cb = string_key_map_find(path_to_handler_map, request -> pathname);
+  http_server_get_callback_t cb = strk_map_find(path_to_handler_map, request -> pathname);
   
   if (!cb) {
     free_mem = false;  
-    cb = string_key_map_find(path_to_handler_map, "/not-found");
+    cb = strk_map_find(path_to_handler_map, "/not-found");
   }
 
   const char *response = cb(request);
