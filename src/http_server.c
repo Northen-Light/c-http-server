@@ -138,12 +138,10 @@ static ssize_t on_receive_callback(int client_fd, char *buffer, size_t length) {
   /**
    * 3. Call handler for that path
    */
-  bool free_mem = true;
 
   http_server_get_callback_t cb = strk_map_find(path_to_handler_map, request -> pathname);
   
   if (!cb) {
-    free_mem = false;  
     cb = strk_map_find(path_to_handler_map, "/not-found");
   }
 
@@ -153,7 +151,7 @@ static ssize_t on_receive_callback(int client_fd, char *buffer, size_t length) {
    * 4. Send response
    */
   ssize_t status = tcp_server_send(client_fd, response, strlen(response));
-  // if (free_mem) free((void *)response);
+  // free((void *)response);
 
   printf("Server sent %lu bytes\n", strlen(response));
   printf("==========================================================================\n");
